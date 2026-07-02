@@ -9,7 +9,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.text.NumberFormat;
 import java.util.List;
+import java.util.Locale;
 
 import com.sergio.misfinanzas.R;
 
@@ -54,7 +56,10 @@ public class TransaccionAdapter extends RecyclerView.Adapter<TransaccionAdapter.
 
         holder.tvConcepto.setText(transaccion.getConcepto());
         holder.tvTipo.setText(transaccion.getTipo());
-        holder.tvMonto.setText(String.format("$%.0f", transaccion.getMonto()));
+
+        // Formatear monto como Peso Colombiano (COP)
+        NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(new Locale("es", "CO"));
+        holder.tvMonto.setText(formatoMoneda.format(transaccion.getMonto()));
 
         // Indicador visual: verde para Ingreso, rojo para Gasto
         boolean esIngreso = transaccion.getTipo().equalsIgnoreCase("Ingreso");
