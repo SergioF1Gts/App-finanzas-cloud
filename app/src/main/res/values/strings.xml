@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">MisFinanzas</string>
+
+    <!-- Textos generales -->
+    <string name="nueva_transaccion">Nueva transacción</string>
+    <string name="concepto_hint">Concepto (ej. Almuerzo)</string>
+    <string name="monto_hint">Monto (ej. 25000)</string>
+    <string name="tipo_label">Tipo de movimiento</string>
+    <string name="guardar">Guardar</string>
+    <string name="actualizar">Actualizar</string>
+
+    <!-- Tipos de transacción (¡OJO! estos valores se guardan tal cual en SQLite -->
+    <string name="ingreso">Ingreso</string>
+    <string name="gasto">Gasto</string>
+
+    <!-- Mensajes (Toasts) -->
+    <string name="campos_vacios">Por favor completa todos los campos</string>
+    <string name="guardado_exito">Guardado correctamente</string>
+    <string name="error_guardar">Ocurrió un error al guardar</string>
 </resources>
