@@ -11,11 +11,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import adapter.TransaccionAdapter;
-import database.DBHelper;
 import model.Transaccion;
 
 public class MainActivity extends AppCompatActivity implements TransaccionAdapter.OnItemClickListener {
@@ -24,55 +26,62 @@ public class MainActivity extends AppCompatActivity implements TransaccionAdapte
     private TextView tvListaVacia;
     private FloatingActionButton fabAgregar;
 
-    private DBHelper dbHelper;
+    // Ya NO usamos DBHelper aquí: la "bodega" ahora es Firestore
+    private FirebaseFirestore db;
+    private ListenerRegistration listenerRegistration; // nuestra "suscripción" en tiempo real
+    private static final String COLECCION = "transacciones";
+
     private TransaccionAdapter adapter;
+    private final List<Transaccion> listaTransacciones = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // Inicializar vistas
         recyclerViewTransacciones = findViewById(R.id.recyclerViewTransacciones);
         tvListaVacia = findViewById(R.id.tvListaVacia);
         fabAgregar = findViewById(R.id.fabAgregar);
 
-        dbHelper = new DBHelper(this);
+        db = FirebaseFirestore.getInstance();
 
-        // Configurar RecyclerView
         recyclerViewTransacciones.setLayoutManager(new LinearLayoutManager(this));
-
-        // Creamos el Adapter con una lista vacía inicial; se llena de verdad en cargarTransacciones()
-        adapter = new TransaccionAdapter(dbHelper.obtenerTodasLasTransacciones(), this);
+        adapter = new TransaccionAdapter(listaTransacciones, this);
         recyclerViewTransacciones.setAdapter(adapter);
 
-        // Click en el botón "+": abrir el formulario en modo "nueva transacción"
         fabAgregar.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, FormularioActivity.class);
             startActivity(intent);
         });
-
-        actualizarVistaLista();
     }
 
-    // onResume se ejecuta cada vez que esta pantalla vuelve a estar visible,
-    // por ejemplo al volver desde FormularioActivity después de guardar.
-    // Así garantizamos que la lista se actualice en tiempo real (criterio de evaluación).
+    // onStart en vez de onResume: nos "suscribimos" al abrir la pantalla.
+    // Ya no necesitamos recargar manualmente al volver del formulario:
+    // el SnapshotListener se entera solo de cualquier cambio, desde cualquier teléfono.
     @Override
-    protected void onResume() {
-        super.onResume();
-        cargarTransacciones();
+    protected void onStart() {
+        super.onStart();
+        escucharCambiosEnTiempoReal();
     }
 
-    private void cargarTransacciones() {
-        List<Transaccion> lista = dbHelper.obtenerTodasLasTransacciones();
-        adapter.actualizarLista(lista);
-        actualizarVistaLista(lista.isEmpty());
-    }
+    private void escucharCambiosEnTiempoReal() {
+        listenerRegistration = db.collection(COLECCION)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        return; // Aquí podrías mostrar un Toast si quieres avisar del error
+                    }
 
-    // Sobrecarga sin parámetro, para el primer llamado en onCreate
-    private void actualizarVistaLista() {
-        actualizarVistaLista(dbHelper.obtenerTodasLasTransacciones().isEmpty());
+                    listaTransacciones.clear();
+                    if (snapshots != null) {
+                        snapshots.forEach(documento -> {
+                            Transaccion t = documento.toObject(Transaccion.class); // mapeo automático (POJO)
+                            t.setIdDocumento(documento.getId());
+                            listaTransacciones.add(t);
+                        });
+                    }
+                    adapter.notifyDataSetChanged();
+                    actualizarVistaLista(listaTransacciones.isEmpty());
+                });
     }
 
     private void actualizarVistaLista(boolean listaVacia) {
@@ -87,27 +96,36 @@ public class MainActivity extends AppCompatActivity implements TransaccionAdapte
 
     // --- Implementación de la interfaz OnItemClickListener del Adapter ---
 
-    // Click normal en un ítem -> abrir el formulario en modo "editar"
     @Override
     public void onItemClick(Transaccion transaccion) {
         Intent intent = new Intent(MainActivity.this, FormularioActivity.class);
-        intent.putExtra("ID_TRANSACCION", transaccion.getId());
+        intent.putExtra("ID_DOCUMENTO", transaccion.getIdDocumento());
+        intent.putExtra("CONCEPTO", transaccion.getConcepto());
+        intent.putExtra("MONTO", transaccion.getMonto());
+        intent.putExtra("TIPO", transaccion.getTipo());
         startActivity(intent);
     }
 
-    // Click largo en un ítem -> confirmar y eliminar
     @Override
     public void onItemLongClick(Transaccion transaccion) {
         new AlertDialog.Builder(this)
                 .setTitle("Eliminar transacción")
                 .setMessage("¿Seguro que deseas eliminar \"" + transaccion.getConcepto() + "\"?")
-                .setPositiveButton("Eliminar", (dialog, which) -> {
-                    boolean exito = dbHelper.eliminarTransaccion(transaccion.getId());
-                    if (exito) {
-                        cargarTransacciones();
-                    }
-                })
+                .setPositiveButton("Eliminar", (dialog, which) ->
+                        db.collection(COLECCION).document(transaccion.getIdDocumento()).delete())
+                // No hace falta refrescar la lista a mano: el SnapshotListener lo hace solo
                 .setNegativeButton("Cancelar", null)
                 .show();
+    }
+
+    // Como cortar la llamada cuando ya colgaste: si no cancelas la
+    // suscripción, la app se queda "escuchando" a Firestore aunque
+    // el usuario ya salió de la pantalla, gastando memoria y batería.
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (listenerRegistration != null) {
+            listenerRegistration.remove();
+        }
     }
 }

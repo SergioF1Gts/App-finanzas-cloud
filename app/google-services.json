@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "889476903426",
+    "project_id": "misfinanzascloud",
+    "storage_bucket": "misfinanzascloud.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:889476903426:android:ed732eb57a149b9002ad1b",
+        "android_client_info": {
+          "package_name": "com.sergio.misfinanzas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6Tz0X-vjRVs_vgRP79wxSkgsI-qUl-JU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
+

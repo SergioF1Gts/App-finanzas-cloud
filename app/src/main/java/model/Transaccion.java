@@ -2,24 +2,25 @@ package model;
 
 public class Transaccion {
 
-    private int id;
+    private String idDocumento; // Document ID de Firestore (nube)
+    private int id;             // Se mantiene solo por compatibilidad con DBHelper/SQLite
     private String concepto;
     private double monto;
-    private String tipo; // Guardaremos "Ingreso" o "Gasto" como texto
+    private String tipo; // "Ingreso" o "Gasto"
 
-    // Constructor vacío (útil en algunos casos, por ejemplo formularios nuevos)
+    // Constructor vacío OBLIGATORIO: Firestore lo necesita para "armar"
+    // el objeto Java automáticamente a partir de un documento.
     public Transaccion() {
     }
 
-    // Constructor SIN id: lo usamos cuando vamos a INSERTAR un registro nuevo,
-    // porque el id lo genera SQLite automáticamente (autoincremental)
+    // Constructor SIN id: lo usamos al INSERTAR (SQLite o Firestore le asignan el id/idDocumento solos)
     public Transaccion(String concepto, double monto, String tipo) {
         this.concepto = concepto;
         this.monto = monto;
         this.tipo = tipo;
     }
 
-    // Constructor CON id: lo usamos cuando LEEMOS un registro que ya existe en la BD
+    // Constructor CON id numérico: se mantiene por compatibilidad con DBHelper (SQLite)
     public Transaccion(int id, String concepto, double monto, String tipo) {
         this.id = id;
         this.concepto = concepto;
@@ -27,9 +28,13 @@ public class Transaccion {
         this.tipo = tipo;
     }
 
-    // --- Getters y Setters ---
-    // Son necesarios porque los atributos son 'private'.
-    // El Adapter y las Activities van a usar estos métodos para leer/escribir los datos.
+    public String getIdDocumento() {
+        return idDocumento;
+    }
+
+    public void setIdDocumento(String idDocumento) {
+        this.idDocumento = idDocumento;
+    }
 
     public int getId() {
         return id;
